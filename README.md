@@ -102,7 +102,7 @@ For how the inheritance settings interact, see [Related wallpapers & inheritance
 
 ### Supported image formats
 
-The wallpaper picker, related-wallpapers modal, thumbnail cache, and random-pick commands only recognize: `png`, `jpg`, `jpeg`, `webp`, `gif`, `bmp`, and `svg`. Files with other extensions are silently skipped.
+The wallpaper picker, related-wallpapers modal, thumbnail cache, and random-pick commands only recognize: `avif`, `png`, `jpg`, `jpeg`, `webp`, `gif`, `bmp`, and `svg`. Files with other extensions are silently skipped.
 
 ## Filesystem Disclosure
 
