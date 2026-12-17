@@ -20,7 +20,8 @@ const THUMB_WIDTH = 480;
 const THUMB_HEIGHT = 270;
 const THUMB_QUALITY = 0.82;
 
-const MIME_BY_EXT: Record<string, string> = {
+export const MIME_BY_EXT: Record<string, string> = {
+  avif: 'image/avif',
   png: 'image/png',
   jpg: 'image/jpeg',
   jpeg: 'image/jpeg',
@@ -208,8 +209,7 @@ export class WallpaperCache {
   }
 
   private isImage(file: TFile): boolean {
-    const extensions = ['png', 'jpg', 'jpeg', 'webp', 'gif', 'bmp', 'svg'];
-    return extensions.includes(file.extension.toLowerCase());
+    return file.extension.toLowerCase() in MIME_BY_EXT;
   }
 
   private addToQueue(items: QueueItem[]) {

@@ -7,7 +7,7 @@ import type {
   RelatedWallpaperGroup,
   RelatedWallpaperItem,
 } from './RelatedWallpapersList.types';
-import { WallpaperCache } from './WallpaperCache';
+import { MIME_BY_EXT, WallpaperCache } from './WallpaperCache';
 
 /**
  * Type-ahead over every frontmatter key used anywhere in the vault. The
@@ -193,10 +193,8 @@ class DynamicWallpaperSettingTab extends PluginSettingTab {
   }
 }
 
-const IMAGE_EXTENSIONS = ['png', 'jpg', 'jpeg', 'webp', 'gif', 'bmp', 'svg'];
-
 function isImageFile(file: TFile): boolean {
-  return IMAGE_EXTENSIONS.includes(file.extension.toLowerCase());
+  return file.extension.toLowerCase() in MIME_BY_EXT;
 }
 
 /**
