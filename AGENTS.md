@@ -10,7 +10,7 @@
 
 - `node_modules/` is `.gitignore`d; `package-lock.json` **is** committed.
 - The package is `"private": true` — there is no `npm publish`. Consumers install via Obsidian's plugin loader.
-- **Test**: No automated tests. Manual verification in Obsidian required (see `CONTRIBUTING.md` for the dev-loop setup).
+- **Test**: `npm test` runs the palette color-math check (`src/palette.test.mjs`, Node 22.6+ type stripping). Everything touching the Obsidian API still needs manual verification in Obsidian (see `CONTRIBUTING.md` for the dev-loop setup).
 
 ## Build output (`./build/`)
 
@@ -125,4 +125,5 @@ The pi-side preview lets you catch changelog issues **before** the public releas
 - Dependencies: standalone npm project; versions pinned directly in `package.json`.
 - The wallpaper picker and thumbnail cache only recognize these image extensions: `avif`, `png`, `jpg`, `jpeg`, `webp`, `gif`, `bmp`, `svg`. Other formats are silently filtered out.
 - Thumbnails are generated with the browser's built-in `createImageBitmap` + `<canvas>` pipeline — no external binary required. The cache directory (`<pluginDir>/.cache/`) holds 480×270 cover-cropped JPEGs keyed by source mtime, mirroring what the old ffmpeg filter chain produced.
+- Each wallpaper can have a note at `<wallpapers folder>/<image basename>.md` whose frontmatter holds `accent-light`, `accent-dark`, `background-light`, `background-dark` hex colors. `Generate wallpaper notes` creates missing notes and fills only missing keys, so hand-edited colors survive re-runs. Background colors tint the overlay; accents override Obsidian's `--accent-h/s/l` per theme.
 - `Flip Current Wallpaper` mirrors the active wallpaper with a canvas transform and writes the result back through the vault adapter. It **overwrites the source image in place** — do not call it on the user's only copy without a backup.

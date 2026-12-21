@@ -19,6 +19,8 @@ interface QueueItem {
 const THUMB_WIDTH = 480;
 const THUMB_HEIGHT = 270;
 const THUMB_QUALITY = 0.82;
+const SAMPLE_WIDTH = 64;
+const SAMPLE_HEIGHT = 36;
 
 export const MIME_BY_EXT: Record<string, string> = {
   avif: 'image/avif',
@@ -254,6 +256,20 @@ export class WallpaperCache {
         void this.processQueue();
       }
     }
+  }
+
+  async samplePixels(sourceFile: TFile): Promise<Uint8ClampedArray> {
+    const bytes = await this.app.vault.adapter.readBinary(sourceFile.path);
+    const mime = MIME_BY_EXT[sourceFile.extension.toLowerCase()] ?? 'image/png';
+    const bitmap = await this.decodeBitmap(new Blob([bytes], { type: mime }), mime);
+    const canvas = activeDocument.createElement('canvas');
+    canvas.width = SAMPLE_WIDTH;
+    canvas.height = SAMPLE_HEIGHT;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('Failed to acquire 2D canvas context');
+    ctx.drawImage(bitmap, 0, 0, SAMPLE_WIDTH, SAMPLE_HEIGHT);
+    bitmap.close?.();
+    return ctx.getImageData(0, 0, SAMPLE_WIDTH, SAMPLE_HEIGHT).data;
   }
 
   private updateProgressNotice() {
