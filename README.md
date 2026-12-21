@@ -1,4 +1,4 @@
-# Dynamic Wallpaper
+# Dynamic Wallpapers
 
 Set per-note background wallpapers in Obsidian using frontmatter properties. Wallpapers can be inherited from linked notes, browsed in a gallery, or randomized from any combination of inheritance tiers.
 
@@ -108,7 +108,7 @@ The wallpaper picker, related-wallpapers modal, thumbnail cache, and random-pick
 
 This plugin accesses the filesystem beyond what Obsidian's standard vault APIs provide:
 
-- **Thumbnail cache** - Creates a `.cache` directory inside the plugin's own folder (`<vault>/.obsidian/plugins/dynamic-wallpapers-plugin/.cache/`) to store generated wallpaper thumbnails (480×270 cropped JPEGs). Thumbnails are generated from the original images via the browser's built-in canvas + `createImageBitmap` APIs — no external binary is required. No files outside the vault are created.
+- **Thumbnail cache** - Creates a `.cache` directory inside the plugin's own folder (`<vault>/.obsidian/plugins/dynamic-wallpapers/.cache/`) to store generated wallpaper thumbnails (480×270 cropped JPEGs). Thumbnails are generated from the original images via the browser's built-in canvas + `createImageBitmap` APIs — no external binary is required. No files outside the vault are created.
 - **Node.js `fs` APIs** - Used for reading/writing thumbnail cache files. All file operations stay within the vault directory.
 
 ## Contributing
