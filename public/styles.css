@@ -9,6 +9,8 @@ body {
 
   --file-header-background-focused: var(--background-transparent);
   --file-header-background: var(--background-transparent);
+  --ribbon-background: var(--background-transparent);
+  --ribbon-background-collapsed: var(--background-transparent);
   --status-bar-background: var(--background-transparent);
   --tab-background-active: var(--background-transparent);
   --tab-container-background: var(--background-transparent);
