@@ -5,7 +5,8 @@
     "dev": "node esbuild.config.mjs",
     "build": "svelte-check --tsconfig ./tsconfig.json && tsc -noEmit -skipLibCheck && node esbuild.config.mjs production",
     "check": "svelte-check --tsconfig ./tsconfig.json",
-    "check:watch": "svelte-check --tsconfig ./tsconfig.json --watch"
+    "check:watch": "svelte-check --tsconfig ./tsconfig.json --watch",
+    "test": "node src/palette.test.mjs"
   },
   "devDependencies": {
     "@types/node": "^22.15.17",

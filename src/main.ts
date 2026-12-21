@@ -1,4 +1,4 @@
-import { AbstractInputSuggest, type App, FileSystemAdapter, MetadataCache, Notice, Plugin, PluginSettingTab, type Setting, type SettingDefinitionItem, TFile, TFolder, type TAbstractFile } from 'obsidian';
+import { AbstractInputSuggest, type App, FileSystemAdapter, MetadataCache, normalizePath, Notice, Plugin, PluginSettingTab, type Setting, type SettingDefinitionItem, TFile, TFolder, type TAbstractFile } from 'obsidian';
 import { DEFAULT_SETTINGS, type PluginSettings } from './settings';
 import { WallpaperModal } from './WallpaperModal';
 import { RelatedWallpapersModal } from './RelatedWallpapersModal';
@@ -8,6 +8,7 @@ import type {
   RelatedWallpaperItem,
 } from './RelatedWallpapersList.types';
 import { MIME_BY_EXT, WallpaperCache } from './WallpaperCache';
+import { hexToHsl, hexToRgb, PALETTE_KEYS, paletteFromPixels } from './palette';
 
 /**
  * Type-ahead over every frontmatter key used anywhere in the vault. The
@@ -197,6 +198,10 @@ function isImageFile(file: TFile): boolean {
   return file.extension.toLowerCase() in MIME_BY_EXT;
 }
 
+function wallpaperNotePath(image: TFile): string {
+  return normalizePath(`${image.parent?.path ?? ''}/${image.basename}.md`);
+}
+
 /**
  * Normalize a frontmatter value to a list of non-empty strings. A scalar
  * becomes a one-element list; anything that isn't a string is dropped.
@@ -381,6 +386,14 @@ export default class DynamicWallpaperPlugin extends Plugin {
     });
 
     this.addCommand({
+      id: 'generate-wallpaper-notes',
+      name: 'Generate wallpaper notes',
+      callback: () => {
+        void this.generateWallpaperNotes();
+      },
+    });
+
+    this.addCommand({
       id: 'increase-overlay-opacity',
       name: 'Increase overlay opacity',
       callback: () => {
@@ -554,6 +567,11 @@ export default class DynamicWallpaperPlugin extends Plugin {
         const activeFile = this.app.workspace.getActiveFile();
         if (activeFile && activeFile.path === file.path) {
           this.updateWallpaper();
+        } else if (
+          this.currentWallpaper &&
+          wallpaperNotePath(this.currentWallpaper) === file.path
+        ) {
+          this.applyPalette(this.currentWallpaper);
         }
       })
     );
@@ -639,11 +657,7 @@ export default class DynamicWallpaperPlugin extends Plugin {
       if (wallpapers.length > 0) {
         new WallpaperModal(this.app, wallpapers, (file) => {
           this.pinWallpaper(file);
-          const wallpaperUrl = this.app.vault.getResourcePath(file);
-          activeDocument.body.style.setProperty(
-            '--background-image',
-            `url("${wallpaperUrl}")`
-          );
+          this.displayWallpaper(file);
         }).open();
       } else {
         new Notice('No images found in the specified wallpaper directory.');
@@ -699,11 +713,7 @@ export default class DynamicWallpaperPlugin extends Plugin {
     }
 
     this.pinWallpaper(picked);
-    const wallpaperUrl = this.app.vault.getResourcePath(picked);
-    activeDocument.body.style.setProperty(
-      '--background-image',
-      `url("${wallpaperUrl}")`
-    );
+    this.displayWallpaper(picked);
     notify(`Picked: ${picked.name}`);
   }
 
@@ -748,11 +758,7 @@ export default class DynamicWallpaperPlugin extends Plugin {
         }
         // Same handler the picker uses: track the new current, apply it.
         this.pinWallpaper(file);
-        const wallpaperUrl = this.app.vault.getResourcePath(file);
-        activeDocument.body.style.setProperty(
-          '--background-image',
-          `url("${wallpaperUrl}")`,
-        );
+        this.displayWallpaper(file);
         new Notice(`Wallpaper set to ${file.name}`);
       },
     ).open();
@@ -805,11 +811,7 @@ export default class DynamicWallpaperPlugin extends Plugin {
                           // keeps the type-narrowing explicit.
 
     this.pinWallpaper(picked);
-    const wallpaperUrl = this.app.vault.getResourcePath(picked);
-    activeDocument.body.style.setProperty(
-      '--background-image',
-      `url("${wallpaperUrl}")`
-    );
+    this.displayWallpaper(picked);
     new Notice(`Picked: ${picked.name}`);
   }
 
@@ -1269,11 +1271,7 @@ export default class DynamicWallpaperPlugin extends Plugin {
 
     if (pick?.file) {
       this.currentWallpaper = pick.file;
-      const wallpaperUrl = this.app.vault.getResourcePath(pick.file);
-      activeDocument.body.style.setProperty(
-        '--background-image',
-        `url("${wallpaperUrl}")`
-      );
+      this.displayWallpaper(pick.file);
     } else if (pick) {
       // The value didn't resolve to an attachment — fall back to using it
       // as a raw url, stripped of any wiki-link brackets.
@@ -1282,9 +1280,105 @@ export default class DynamicWallpaperPlugin extends Plugin {
         '--background-image',
         `url("${pick.rawValue.replace(/\[\[|\]\]/g, '')}")`
       );
+      this.applyPalette(null);
     } else if (!this.settings.keepExistingWallpaper) {
       this.currentWallpaper = null;
       activeDocument.body.style.removeProperty('--background-image');
+      this.applyPalette(null);
     }
+  }
+
+  private displayWallpaper(file: TFile) {
+    activeDocument.body.style.setProperty(
+      '--background-image',
+      `url("${this.app.vault.getResourcePath(file)}")`
+    );
+    this.applyPalette(file);
+  }
+
+  private applyPalette(wallpaper: TFile | null) {
+    const note =
+      wallpaper &&
+      this.app.vault.getAbstractFileByPath(wallpaperNotePath(wallpaper));
+    const frontmatter =
+      note instanceof TFile
+        ? this.app.metadataCache.getFileCache(note)?.frontmatter
+        : undefined;
+    const body = activeDocument.body;
+
+    for (const theme of ['light', 'dark'] as const) {
+      const background = hexToRgb(frontmatter?.[`background-${theme}`]);
+      if (background) {
+        body.style.setProperty(
+          `--wallpaper-background-${theme}`,
+          background.join(', ')
+        );
+      } else {
+        body.style.removeProperty(`--wallpaper-background-${theme}`);
+      }
+
+      const accent = hexToHsl(frontmatter?.[`accent-${theme}`]);
+      body.toggleClass(`has-wallpaper-accent-${theme}`, accent !== null);
+      if (accent) {
+        const [h, s, l] = accent;
+        body.style.setProperty(`--wallpaper-accent-${theme}-h`, `${h}`);
+        body.style.setProperty(`--wallpaper-accent-${theme}-s`, `${s * 100}%`);
+        body.style.setProperty(`--wallpaper-accent-${theme}-l`, `${l * 100}%`);
+      }
+    }
+  }
+
+  async generateWallpaperNotes() {
+    const folder = this.getWallpapersFolder();
+    if (!folder || !this.wallpaperCache) {
+      new Notice('Wallpaper directory not found.');
+      return;
+    }
+
+    const images = folder.children.filter(
+      (file): file is TFile => file instanceof TFile && isImageFile(file)
+    );
+    const progress = new Notice('Generating wallpaper notes…', 0);
+    let written = 0;
+    let failed = 0;
+
+    for (const image of images) {
+      try {
+        const path = wallpaperNotePath(image);
+        const existing = this.app.vault.getAbstractFileByPath(path);
+        const frontmatter =
+          existing instanceof TFile
+            ? this.app.metadataCache.getFileCache(existing)?.frontmatter
+            : undefined;
+        if (PALETTE_KEYS.every((key) => frontmatter?.[key])) continue;
+
+        const palette = paletteFromPixels(
+          await this.wallpaperCache.samplePixels(image)
+        );
+        const note =
+          existing instanceof TFile
+            ? existing
+            : await this.app.vault.create(path, `![[${image.name}]]\n`);
+        await this.app.fileManager.processFrontMatter(
+          note,
+          (fm: Record<string, unknown>) => {
+            fm[this.settings.wallpaperProperty] ??= `[[${image.name}]]`;
+            for (const key of PALETTE_KEYS) fm[key] ??= palette[key];
+          }
+        );
+        written++;
+        progress.setMessage(`Generating wallpaper notes: ${written}`);
+      } catch (err) {
+        console.error(`Failed to generate wallpaper note for ${image.path}`, err);
+        failed++;
+      }
+    }
+
+    progress.hide();
+    new Notice(
+      `Wrote ${written} wallpaper note${written === 1 ? '' : 's'}` +
+        (failed ? `, ${failed} failed (see console).` : '.')
+    );
+    this.applyPalette(this.currentWallpaper);
   }
 }

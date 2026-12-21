@@ -31,12 +31,10 @@ body {
 
 body.theme-light {
   --transparent-background: rgba(
-    255,
-    255,
-    255,
+    var(--wallpaper-background-light, 255, 255, 255),
     var(--background-overlay-opacity-light)
   );
-  --overlay-background: rgba(255, 255, 255, 0.9);
+  --overlay-background: rgba(var(--wallpaper-background-light, 255, 255, 255), 0.9);
   --divider-color: rgba(0, 0, 0, 0);
   --code-background: rgba(255, 255, 255, 0.3);
   --checkbox-marker-color: black;
@@ -44,15 +42,25 @@ body.theme-light {
 
 body.theme-dark {
   --transparent-background: rgba(
-    0,
-    0,
-    0,
+    var(--wallpaper-background-dark, 0, 0, 0),
     var(--background-overlay-opacity-dark)
   );
-  --overlay-background: rgba(0, 0, 0, 0.9);
+  --overlay-background: rgba(var(--wallpaper-background-dark, 0, 0, 0), 0.9);
   --divider-color: rgba(255, 255, 255, 0);
   --code-background: rgba(0, 0, 0, 0.3);
   --checkbox-marker-color: white;
+}
+
+body.theme-light.has-wallpaper-accent-light {
+  --accent-h: var(--wallpaper-accent-light-h) !important;
+  --accent-s: var(--wallpaper-accent-light-s) !important;
+  --accent-l: var(--wallpaper-accent-light-l) !important;
+}
+
+body.theme-dark.has-wallpaper-accent-dark {
+  --accent-h: var(--wallpaper-accent-dark-h) !important;
+  --accent-s: var(--wallpaper-accent-dark-s) !important;
+  --accent-l: var(--wallpaper-accent-dark-l) !important;
 }
 
 body .popover,
